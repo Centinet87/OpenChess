@@ -61,3 +61,6 @@ apps/web/next-env.d.ts
 
 # Incremental TypeScript build state
 *.tsbuildinfo
+
+# Local harness data
+**/.claude/autoharness
