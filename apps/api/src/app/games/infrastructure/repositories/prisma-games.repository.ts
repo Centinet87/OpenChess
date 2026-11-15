@@ -103,9 +103,11 @@ export class PrismaGamesRepository
     const clubs = await this.base.club.findMany({ select: { id: true } });
     const running: GameSnapshot[] = [];
     for (const { id } of clubs) {
-      const [rows] = await tenantTransaction(this.base, { clubId: id }, (db) => [
-        db.game.findMany({ where: { status: 'IN_PROGRESS' } }),
-      ]);
+      const [rows] = await tenantTransaction(
+        this.base,
+        { clubId: id },
+        (db) => [db.game.findMany({ where: { status: 'IN_PROGRESS' } })],
+      );
       running.push(...(rows as GameRow[]).map(toSnapshot));
     }
     return running;
