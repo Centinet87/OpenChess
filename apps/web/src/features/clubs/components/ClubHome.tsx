@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Topbar } from '../../auth/components/Topbar';
 import { ChallengeForm } from '../../games/components/lobby/ChallengeForm';
 import { GamesPanel } from '../../games/components/lobby/GamesPanel';
+import { StandingsPanel } from '../../ratings/components/StandingsPanel';
 import { canAdminister } from '../model/permissions';
 import { InvitePanel } from './invitations/InvitePanel';
 import { MembersPanel } from './members/MembersPanel';
@@ -75,6 +76,7 @@ export function ClubHome({ me, club }: { me: Profile; club: MyClubView }) {
           )}
         </div>
         <div className="stack">
+          <StandingsPanel meId={me.id} />
           <MembersPanel members={members} meId={me.id} />
           {myRole && can('INVITE_MEMBERS') && (
             <InvitePanel myRole={myRole} slug={club.slug} />
