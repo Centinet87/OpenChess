@@ -9,6 +9,7 @@ import { ClsService } from 'nestjs-cls';
 import { CheckGameTimeoutCommand } from '../../application/commands/games.commands';
 import { GameEvents } from '../../application/events/game.events';
 import { Game, type GameSnapshot } from '../../domain/entities/game';
+import { PrismaGamesRepository } from '../repositories/prisma-games.repository';
 
 /** Margen para no disparar un poco antes de que el reloj llegue a cero. */
 const SLACK_MS = 50;
@@ -18,9 +19,8 @@ const SLACK_MS = 50;
  * momento exacto en que se acaba el reloj que corre, o el plazo de la primera
  * jugada (entonces se aborta).
  *
- * Limitación: los timers viven en memoria de esta instancia. Si el proceso se
- * reinicia se pierden, aunque la partida igual se cierra en la próxima jugada o
- * al unirse alguien (checkTimeout). Con varias instancias, pasar a una cola (BullMQ).
+ * Limitación: los timers viven en memoria de esta instancia; al arrancar se vuelven
+ * a agendar las partidas en curso. Con varias instancias, pasar a una cola (BullMQ).
  */
 @Injectable()
 export class GameClockScheduler implements OnModuleInit, OnModuleDestroy {
@@ -32,10 +32,13 @@ export class GameClockScheduler implements OnModuleInit, OnModuleDestroy {
     private readonly commands: CommandBus,
     private readonly hub: GameEvents,
     private readonly cls: ClsService,
+    private readonly games: PrismaGamesRepository,
   ) {}
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
     this.unsubscribe = this.hub.subscribe((game) => this.schedule(game));
+    // Timers die with the process (every deploy): re-arm the games still running.
+    for (const game of await this.games.listRunning()) this.schedule(game);
   }
 
   onModuleDestroy(): void {

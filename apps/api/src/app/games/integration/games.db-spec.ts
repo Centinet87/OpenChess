@@ -13,6 +13,7 @@ import { AppModule } from '../../app.module';
 import { ACCESS_COOKIE } from '../../auth/api/cookies/session.cookies';
 import { configureApp } from '../../configure-app';
 import { MESSAGE_LIMIT } from '../api/gateways/games.gateway';
+import { GameClockScheduler } from '../infrastructure/scheduling/game-clock.scheduler';
 
 config({ path: '../../.env', quiet: true });
 const domain = process.env['APP_DOMAIN'] ?? 'localhost';
@@ -275,6 +276,30 @@ describe('partidas', () => {
       from: 'e2',
       to: 'e4',
     });
+
+    expect((await flagged).game).toMatchObject({
+      result: '1-0',
+      termination: 'timeout',
+    });
+  }, 15_000);
+
+  it('after a restart the server clock still closes running games', async () => {
+    const game = await challenge('0.05+0');
+    const ana = connect(users.ana.cookie);
+    await connected(ana);
+    await emit(ana, 'game:join', { club: slugA, gameId: game.id });
+    await emit(ana, 'game:command', {
+      gameId: game.id,
+      action: 'move',
+      from: 'e2',
+      to: 'e4',
+    });
+
+    // A deploy drops the in-memory timers; booting again must re-arm them.
+    const scheduler = app.get(GameClockScheduler);
+    scheduler.onModuleDestroy();
+    const flagged = nextUpdate(ana, (u) => u.game.status === 'finished', 8000);
+    await scheduler.onModuleInit();
 
     expect((await flagged).game).toMatchObject({
       result: '1-0',

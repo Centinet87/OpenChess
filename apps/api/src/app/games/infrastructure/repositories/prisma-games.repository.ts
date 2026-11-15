@@ -1,5 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { TenantPrisma } from '../../../infrastructure/prisma.module';
+import { Inject, Injectable } from '@nestjs/common';
+import { createPrismaClient, tenantTransaction } from '@openchess/database';
+import {
+  BASE_PRISMA,
+  TenantPrisma,
+} from '../../../infrastructure/prisma.module';
 import type {
   GamesRepository,
   MembershipChecker,
@@ -82,10 +86,29 @@ function toData(s: GameSnapshot) {
 export class PrismaGamesRepository
   implements GamesRepository, MembershipChecker
 {
-  constructor(private readonly prisma: TenantPrisma) {}
+  constructor(
+    private readonly prisma: TenantPrisma,
+    @Inject(BASE_PRISMA)
+    private readonly base: ReturnType<typeof createPrismaClient>,
+  ) {}
 
   private get db() {
     return this.prisma.client;
+  }
+
+  /** Running games of every club, so the server clock can re-arm them after a restart. */
+  async listRunning(): Promise<GameSnapshot[]> {
+    // shortcut: games has FORCE RLS, so this reads club by club (one query each);
+    // fine for hundreds of clubs, move to a SECURITY DEFINER function past that.
+    const clubs = await this.base.club.findMany({ select: { id: true } });
+    const running: GameSnapshot[] = [];
+    for (const { id } of clubs) {
+      const [rows] = await tenantTransaction(this.base, { clubId: id }, (db) => [
+        db.game.findMany({ where: { status: 'IN_PROGRESS' } }),
+      ]);
+      running.push(...(rows as GameRow[]).map(toSnapshot));
+    }
+    return running;
   }
 
   async insert(s: GameSnapshot): Promise<void> {
