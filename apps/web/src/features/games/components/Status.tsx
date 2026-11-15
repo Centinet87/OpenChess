@@ -14,12 +14,12 @@ const TERMINATION: Record<string, string> = {
   declined: '',
 };
 
-type StatusProps = {
+interface StatusProps {
   game: LiveGame;
   myColor: 'white' | 'black' | null;
   turn: 'white' | 'black';
   nameFor: (c: 'white' | 'black') => string;
-};
+}
 
 export function Status({ game, myColor, turn, nameFor }: StatusProps) {
   const { view } = game;

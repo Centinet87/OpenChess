@@ -6,11 +6,11 @@ import { formatClock, remainingMs, type Color } from '../model/clock';
 
 const LOW_TIME_MS = 20_000;
 
-type Props = {
+interface Props {
   game: LiveGame;
   color: Color;
   name: string;
-};
+}
 
 export function PlayerBar({ game, color, name }: Props) {
   const isRunning =

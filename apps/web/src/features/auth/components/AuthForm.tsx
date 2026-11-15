@@ -6,9 +6,9 @@ import { authApi } from '../api/auth.api';
 
 type Mode = 'login' | 'register';
 
-type Props = {
+interface Props {
   onSuccess: () => void;
-};
+}
 
 export function AuthForm({ onSuccess }: Props) {
   const [mode, setMode] = useState<Mode>('login');

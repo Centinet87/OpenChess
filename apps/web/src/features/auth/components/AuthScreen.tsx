@@ -1,9 +1,9 @@
 import { AuthForm } from './AuthForm';
 
-type Props = {
+interface Props {
   onSuccess: () => void;
   title?: string;
-};
+}
 
 /** Pantalla de acceso: el mismo formulario sirve en el dominio raíz y en cada club. */
 export function AuthScreen({

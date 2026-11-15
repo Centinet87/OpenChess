@@ -6,10 +6,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../../../../shared/api/client';
 import { RoleTag } from '../roles/RoleTag';
 
-type Props = {
+interface Props {
   myRole: RoleView;
   meId: string;
-};
+}
 
 /** Cambiar el rol y sacar miembros, solo a quienes están por debajo del propio rol. */
 export function MembersAdmin({ myRole, meId }: Props) {

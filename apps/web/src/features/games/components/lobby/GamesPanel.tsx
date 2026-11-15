@@ -5,12 +5,12 @@ import type { GameView, Profile } from '@openchess/contracts';
 import { useState } from 'react';
 import { errorMessage } from '../../../../shared/api/client';
 
-type GamesPanelProps = {
+interface GamesPanelProps {
   me: Profile;
   games: GameView[];
   nameOf: (userId: string) => string;
   onChange: () => void;
-};
+}
 
 export function GamesPanel({ me, games, nameOf, onChange }: GamesPanelProps) {
   const [error, setError] = useState<string | null>(null);

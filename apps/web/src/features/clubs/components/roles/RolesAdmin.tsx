@@ -9,9 +9,9 @@ import { NewRole } from './NewRole';
 import { RoleEditor } from './RoleEditor';
 import { RoleTag } from './RoleTag';
 
-type Props = {
+interface Props {
   myRole: RoleView;
-};
+}
 
 /**
  * Roles del club, de arriba abajo. Solo se editan los que están por debajo del

@@ -4,11 +4,11 @@ import { Chess } from 'chess.js';
 import { useMemo, useState } from 'react';
 import { type Command } from '../hooks/use-game-socket';
 
-type ActionsProps = {
+interface ActionsProps {
   view: GameView;
   myColor: 'white' | 'black';
   run: (command: Command) => Promise<void>;
-};
+}
 
 export function Actions({ view, myColor, run }: ActionsProps) {
   const plies = useMemo(() => {

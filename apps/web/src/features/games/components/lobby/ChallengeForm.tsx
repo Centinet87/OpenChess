@@ -7,11 +7,11 @@ import { errorMessage } from '../../../../shared/api/client';
 
 const TIME_CONTROLS = ['1+0', '3+2', '5+3', '10+5', '15+10'];
 
-type ChallengeFormProps = {
+interface ChallengeFormProps {
   me: Profile;
   members: MemberView[];
   onCreated: () => void;
-};
+}
 
 export function ChallengeForm({ me, members, onCreated }: ChallengeFormProps) {
   const [error, setError] = useState<string | null>(null);

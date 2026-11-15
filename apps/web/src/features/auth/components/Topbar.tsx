@@ -4,10 +4,10 @@ import { authApi } from '../api/auth.api';
 import type { Profile } from '@openchess/contracts';
 import { rootUrl } from '../../../shared/lib/host';
 
-type Props = {
+interface Props {
   me?: Profile;
   clubName?: string;
-};
+}
 
 export function Topbar({ me, clubName }: Props) {
   const handleLogout = async () => {
