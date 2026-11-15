@@ -6,7 +6,6 @@ import {
   HttpCode,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
   Put,
   UseGuards,
@@ -35,6 +34,7 @@ import {
   type FideView,
 } from '../dtos/linked-accounts.dto';
 import { toFideView } from '../presenters/linked-accounts.view';
+import { UuidPipe } from '../../../common/uuid.pipe';
 
 // Cada uno pega en la plataforma externa: no más de 5 por minuto, por IP y por usuario.
 const EXTERNAL = perIpAndUser(5);
@@ -66,7 +66,7 @@ export class FideController {
   }
 
   @Get(':userId')
-  async get(@Param('userId', ParseUUIDPipe) userId: string): Promise<FideView> {
+  async get(@Param('userId', UuidPipe) userId: string): Promise<FideView> {
     const link = await this.queries.execute<
       GetFideQuery,
       FideLinkSnapshot | null
@@ -78,7 +78,7 @@ export class FideController {
   @Put(':userId')
   @Throttle(FIDE_ADMIN)
   async link(
-    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('userId', UuidPipe) userId: string,
     @Body(new ZodPipe(fideIdSchema)) body: FideIdInput,
   ): Promise<FideView> {
     return toFideView(
@@ -99,9 +99,7 @@ export class FideController {
   @Post(':userId/refresh')
   @HttpCode(200)
   @Throttle(EXTERNAL)
-  async refresh(
-    @Param('userId', ParseUUIDPipe) userId: string,
-  ): Promise<FideView> {
+  async refresh(@Param('userId', UuidPipe) userId: string): Promise<FideView> {
     return toFideView(
       await this.commands.execute<RefreshFideCommand, FideLinkSnapshot>(
         new RefreshFideCommand(this.cls.get('clubId'), userId),
@@ -111,7 +109,7 @@ export class FideController {
 
   @Delete(':userId')
   @HttpCode(204)
-  async unlink(@Param('userId', ParseUUIDPipe) userId: string): Promise<void> {
+  async unlink(@Param('userId', UuidPipe) userId: string): Promise<void> {
     await this.commands.execute<UnlinkFideCommand, void>(
       new UnlinkFideCommand(
         this.cls.get('clubId'),

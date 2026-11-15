@@ -4,7 +4,6 @@ import {
   Get,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   UseGuards,
@@ -38,6 +37,7 @@ import {
   type LinkedAccountView,
 } from '../dtos/linked-accounts.dto';
 import { toAccountView, toGameView } from '../presenters/linked-accounts.view';
+import { UuidPipe } from '../../../common/uuid.pipe';
 
 // Cada uno pega en la plataforma externa: no más de 5 por minuto, por IP y por usuario.
 const EXTERNAL = perIpAndUser(5);
@@ -55,7 +55,7 @@ export class ClubLinkedAccountsController {
   /** Cuentas verificadas de un miembro. RLS no deja ver las de quien no es del club. */
   @Get('accounts/:userId')
   async memberAccounts(
-    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('userId', UuidPipe) userId: string,
   ): Promise<LinkedAccountView[]> {
     const rows = await this.queries.execute<
       GetVerifiedAccountsQuery,
@@ -93,7 +93,7 @@ export class ClubLinkedAccountsController {
 
   @Get('imports/:id')
   async getImport(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', UuidPipe) id: string,
   ): Promise<ImportedGameDetail> {
     const game = await this.queries.execute<
       GetImportedGameQuery,

@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -32,6 +31,7 @@ import {
   type RoleView,
 } from '../dtos/clubs.dto';
 import { ClubMemberGuard } from '../guards/club-member.guard';
+import { UuidPipe } from '../../../common/uuid.pipe';
 
 /** Subdominio de un club: solo para sus miembros. */
 @Controller('club')
@@ -61,7 +61,7 @@ export class ClubController {
   @Patch('members/:userId')
   @HttpCode(204)
   changeRole(
-    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('userId', UuidPipe) userId: string,
     @Body(new ZodPipe(roleIdSchema)) body: RoleIdInput,
   ): Promise<void> {
     return this.commands.execute<ChangeClubMemberRoleCommand, void>(
@@ -76,7 +76,7 @@ export class ClubController {
 
   @Delete('members/:userId')
   @HttpCode(204)
-  remove(@Param('userId', ParseUUIDPipe) userId: string): Promise<void> {
+  remove(@Param('userId', UuidPipe) userId: string): Promise<void> {
     return this.commands.execute<RemoveClubMemberCommand, void>(
       new RemoveClubMemberCommand(
         this.cls.get('clubId'),

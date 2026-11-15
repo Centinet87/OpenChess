@@ -3,7 +3,6 @@ import {
   Get,
   NotFoundException,
   Param,
-  ParseUUIDPipe,
   UseGuards,
 } from '@nestjs/common';
 import { QueryBus } from '@nestjs/cqrs';
@@ -23,6 +22,7 @@ import type {
   RatingView,
   StandingView,
 } from '../dtos/ratings.dto';
+import { UuidPipe } from '../../../common/uuid.pipe';
 
 function toView(s: PlayerRatingSnapshot): RatingView {
   return {
@@ -60,7 +60,7 @@ export class RatingsController {
 
   @Get(':userId')
   async profile(
-    @Param('userId', ParseUUIDPipe) userId: string,
+    @Param('userId', UuidPipe) userId: string,
   ): Promise<ProfileView> {
     const profile = await this.queries.execute<
       GetRatingProfileQuery,

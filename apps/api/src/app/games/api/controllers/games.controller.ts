@@ -4,7 +4,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   UseGuards,
@@ -34,6 +33,7 @@ import {
   type GameView,
 } from '../dtos/games.dto';
 import { toView } from '../presenters/game-view';
+import { UuidPipe } from '../../../common/uuid.pipe';
 
 /**
  * Desafíos y consulta de partidas por HTTP. Las jugadas van por WebSocket
@@ -81,7 +81,7 @@ export class GamesController {
   }
 
   @Get(':id')
-  async get(@Param('id', ParseUUIDPipe) id: string): Promise<GameView> {
+  async get(@Param('id', UuidPipe) id: string): Promise<GameView> {
     // Si el reloj ya venció, se cierra antes de mostrarla.
     return toView(
       await this.commands.execute<CheckGameTimeoutCommand, GameSnapshot>(
@@ -94,7 +94,7 @@ export class GamesController {
   @Post(':id/accept')
   @HttpCode(200)
   @RequirePermission('PLAY_GAMES')
-  async accept(@Param('id', ParseUUIDPipe) id: string): Promise<GameView> {
+  async accept(@Param('id', UuidPipe) id: string): Promise<GameView> {
     return toView(
       await this.commands.execute<AcceptGameCommand, GameSnapshot>(
         new AcceptGameCommand(id, this.cls.get('userId')),
@@ -105,7 +105,7 @@ export class GamesController {
 
   @Post(':id/decline')
   @HttpCode(200)
-  async decline(@Param('id', ParseUUIDPipe) id: string): Promise<GameView> {
+  async decline(@Param('id', UuidPipe) id: string): Promise<GameView> {
     return toView(
       await this.commands.execute<DeclineGameCommand, GameSnapshot>(
         new DeclineGameCommand(id, this.cls.get('userId')),
