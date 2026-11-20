@@ -25,11 +25,12 @@ export interface GamesRepository {
     limit: number,
     pendingSince: number,
   ): Promise<GameSnapshot[]>;
-  /** Desafíos pendientes de esa persona creados desde `since`. */
+  /** Desafíos pendientes de esa persona creados desde `since`; con `opponentId`, solo los dirigidos a ese rival. */
   countPending(
     clubId: string,
     challengerId: string,
     since: number,
+    opponentId?: string,
   ): Promise<number>;
 }
 

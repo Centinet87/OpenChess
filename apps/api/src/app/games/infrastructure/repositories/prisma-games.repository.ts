@@ -174,6 +174,7 @@ export class PrismaGamesRepository
     clubId: string,
     challengerId: string,
     since: number,
+    opponentId?: string,
   ): Promise<number> {
     return this.db.game.count({
       where: {
@@ -181,6 +182,9 @@ export class PrismaGamesRepository
         challengerId,
         status: 'PENDING',
         createdAt: { gte: new Date(since) },
+        ...(opponentId && {
+          OR: [{ whiteId: opponentId }, { blackId: opponentId }],
+        }),
       },
     });
   }

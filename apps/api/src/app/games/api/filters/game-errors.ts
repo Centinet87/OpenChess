@@ -25,6 +25,7 @@ export const GAME_ERROR_STATUS: Record<GameErrorCode, HttpStatus> = {
   NO_DRAW_OFFER: HttpStatus.CONFLICT,
   CHALLENGE_EXPIRED: HttpStatus.GONE,
   TOO_MANY_CHALLENGES: HttpStatus.TOO_MANY_REQUESTS,
+  DUPLICATE_CHALLENGE: HttpStatus.CONFLICT,
 };
 
 @Catch(GameError)

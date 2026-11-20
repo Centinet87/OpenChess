@@ -16,6 +16,7 @@ interface ChallengeFormProps {
 export function ChallengeForm({ me, members, onCreated }: ChallengeFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const opponents = members.filter((m) => m.userId !== me.id);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -23,6 +24,7 @@ export function ChallengeForm({ me, members, onCreated }: ChallengeFormProps) {
     const form = new FormData(event.currentTarget);
     setError(null);
     setSent(false);
+    setIsSending(true);
     try {
       await gamesApi.challenge({
         opponentId: String(form.get('opponentId') ?? ''),
@@ -33,6 +35,8 @@ export function ChallengeForm({ me, members, onCreated }: ChallengeFormProps) {
       onCreated();
     } catch (e) {
       setError(errorMessage(e));
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -85,7 +89,11 @@ export function ChallengeForm({ me, members, onCreated }: ChallengeFormProps) {
               Desafío enviado. Empieza cuando tu rival lo acepte.
             </p>
           )}
-          <button type="submit" className="btn btn-primary">
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isSending}
+          >
             Enviar desafío
           </button>
         </form>

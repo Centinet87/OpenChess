@@ -54,13 +54,21 @@ class MemoryGames implements GamesRepository {
       .map((r) => r.snapshot)
       .filter((s) => s.clubId === clubId && statuses.includes(s.status));
   }
-  async countPending(clubId: string, challengerId: string, since: number) {
+  async countPending(
+    clubId: string,
+    challengerId: string,
+    since: number,
+    opponentId?: string,
+  ) {
     return [...this.rows.values()].filter(
       (r) =>
         r.snapshot.clubId === clubId &&
         r.snapshot.challengerId === challengerId &&
         r.snapshot.status === 'pending' &&
-        r.createdAt >= since,
+        r.createdAt >= since &&
+        (!opponentId ||
+          r.snapshot.whiteId === opponentId ||
+          r.snapshot.blackId === opponentId),
     ).length;
   }
 }
@@ -187,9 +195,10 @@ describe('GamesUseCases', () => {
 
   it('no se pueden tener más de 5 desafíos abiertos a la vez', async () => {
     const { useCases, advance } = setup();
+    let opponent = 0;
     const challenge = () =>
       useCases.challenge('club', 'w', {
-        opponentId: 'b',
+        opponentId: `b${opponent++}`,
         timeControl: '5+0',
         color: 'white',
       });
@@ -199,5 +208,23 @@ describe('GamesUseCases', () => {
     // Los vencidos ya no cuentan.
     advance(CHALLENGE_TTL_MS + 1);
     expect(await code(challenge())).toBeUndefined();
+  });
+
+  it('rechaza un segundo desafío abierto al mismo rival', async () => {
+    const { useCases, advance } = setup();
+    const challenge = (opponentId: string) =>
+      useCases.challenge('club', 'w', {
+        opponentId,
+        timeControl: '5+0',
+        color: 'white',
+      });
+    await challenge('b');
+
+    expect(await code(challenge('b'))).toBe('DUPLICATE_CHALLENGE');
+    expect(await code(challenge('c'))).toBeUndefined();
+
+    // Vencido el primero, se puede volver a desafiar.
+    advance(CHALLENGE_TTL_MS + 1);
+    expect(await code(challenge('b'))).toBeUndefined();
   });
 });

@@ -166,6 +166,24 @@ describe('partidas', () => {
     expect(accepted.body.status).toBe('in_progress');
   });
 
+  it('un segundo desafío abierto al mismo rival da 409', async () => {
+    const send = () =>
+      http('ana', slugA)
+        .post('/club/games')
+        .send({ opponentId: users.beto.id, timeControl: '5+3' });
+    const first = await send().expect(201);
+
+    const second = await send().expect(409);
+    expect(second.body.code).toBe('DUPLICATE_CHALLENGE');
+
+    const decline = (id: string) =>
+      http('ana', slugA).post(`/club/games/${id}/decline`).expect(200);
+    await decline(first.body.id);
+    // Cancelado el primero, se puede volver a desafiar.
+    const again = await send().expect(201);
+    await decline(again.body.id);
+  });
+
   it('no se desafía a alguien de otro club, ni se ve una partida desde otro club', async () => {
     await http('ana', slugA)
       .post('/club/games')

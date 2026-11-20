@@ -14,7 +14,8 @@ export type GameErrorCode =
   | 'CANNOT_ABORT'
   | 'NO_DRAW_OFFER'
   | 'CHALLENGE_EXPIRED'
-  | 'TOO_MANY_CHALLENGES';
+  | 'TOO_MANY_CHALLENGES'
+  | 'DUPLICATE_CHALLENGE';
 
 /** Regla de la partida rota. La API la traduce a un error para el cliente. */
 export class GameError extends Error {

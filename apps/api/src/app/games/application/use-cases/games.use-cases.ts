@@ -28,10 +28,23 @@ export class GamesUseCases {
     input: { opponentId: string; timeControl: string; color: ColorChoice },
   ): Promise<GameSnapshot> {
     const control = parseTimeControl(input.timeControl);
+    const since = this.deps.now() - CHALLENGE_TTL_MS;
+    const toOpponent = await this.deps.games.countPending(
+      clubId,
+      challengerId,
+      since,
+      input.opponentId,
+    );
+    if (toOpponent > 0) {
+      throw new GameError(
+        'DUPLICATE_CHALLENGE',
+        'Ya tienes un desafío abierto a esta persona: espera a que lo acepte o cancélalo',
+      );
+    }
     const open = await this.deps.games.countPending(
       clubId,
       challengerId,
-      this.deps.now() - CHALLENGE_TTL_MS,
+      since,
     );
     if (open >= MAX_OPEN_CHALLENGES) {
       throw new GameError(
