@@ -19,15 +19,20 @@
     }
   },
   "dependencies": {
-    "@next/eslint-plugin-next": "~16.4.3",
+    "@next/eslint-plugin-next": "~16.4.6",
     "@openchess/contracts": "^0.0.1",
     "axios": "^1.21.0",
     "chess.js": "^1.4.0",
-    "eslint-config-next": "~16.4.3",
-    "next": "~16.4.3",
+    "eslint-config-next": "~16.4.6",
+    "next": "~16.4.6",
     "react": "^19.0.0",
     "react-chessboard": "^5.12.1",
     "react-dom": "^19.0.0",
     "socket.io-client": "^4.8.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "postcss": "^8.5.32",
+    "tailwindcss": "^4.3.3"
   }
 }

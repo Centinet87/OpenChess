@@ -46,7 +46,8 @@ export type GameErrorCode =
   | 'CANNOT_ABORT'
   | 'NO_DRAW_OFFER'
   | 'CHALLENGE_EXPIRED'
-  | 'TOO_MANY_CHALLENGES';
+  | 'TOO_MANY_CHALLENGES'
+  | 'DUPLICATE_CHALLENGE';
 
 export type LinkErrorCode =
   | 'INVALID_USERNAME'
