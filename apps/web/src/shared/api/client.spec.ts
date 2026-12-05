@@ -82,7 +82,34 @@ describe('cliente HTTP', () => {
     });
   });
 
-  it.each(['/auth/login', '/auth/register', '/auth/logout', '/auth/password'])(
+  it.each([
+    '/auth/change-password',
+    '/auth/change-email',
+    '/auth/verification-email',
+  ])(
+    'renueva el acceso y reintenta %s cuando el token venció',
+    async (path) => {
+      const calls: string[] = [];
+      let renewed = false;
+      api.defaults.adapter = jest.fn(
+        async (config: InternalAxiosRequestConfig) => {
+          calls.push(config.url ?? '');
+          if (config.url === '/auth/refresh') {
+            renewed = true;
+            return response(config);
+          }
+          if (!renewed) throw unauthorized(config);
+          return response(config, 200, { ok: true });
+        },
+      );
+      await expect(api.post(path)).resolves.toMatchObject({
+        data: { ok: true },
+      });
+      expect(calls).toEqual([path, '/auth/refresh', path]);
+    },
+  );
+
+  it.each(['/auth/login', '/auth/refresh', '/auth/login?next=%2Fclubs'])(
     'no intenta renovar por errores de %s',
     async (path) => {
       const adapter = jest.fn(async (config: InternalAxiosRequestConfig) => {

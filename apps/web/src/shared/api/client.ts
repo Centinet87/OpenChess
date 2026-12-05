@@ -16,17 +16,19 @@ export function refreshSession(): Promise<void> {
   return refreshing;
 }
 
+// Un 401 de estas rutas no es una sesión vencida: falló el refresh o la contraseña es incorrecta.
+const NO_REFRESH_ROUTES = new Set(['/auth/refresh', '/auth/login']);
+
 // Si el access token venció (15 min), se renueva con el refresh y se reintenta una vez.
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const original = error.config as
     (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
-  const path = original?.url?.split('?')[0];
-  const isAuthRoute = path?.startsWith('/auth/') && path !== '/auth/me';
+  const path = original?.url?.split('?')[0] ?? '';
   if (
     error.response?.status !== 401 ||
     !original ||
     original._retried ||
-    isAuthRoute
+    NO_REFRESH_ROUTES.has(path)
   ) {
     throw error;
   }
