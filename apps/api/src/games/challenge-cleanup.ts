@@ -1,14 +1,12 @@
 import {
-  Inject,
   Injectable,
   Logger,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
 import { CHALLENGE_TTL_MS } from '@openchess/games';
-import { createPrismaClient } from '@openchess/database';
-import { ClsService } from 'nestjs-cls';
-import { BASE_PRISMA, TenantPrisma } from '../app/infrastructure/prisma.module';
+import { ClubScanner } from '../app/infrastructure/club-scanner';
+import { TenantPrisma } from '../app/infrastructure/prisma.module';
 
 /** Cada cuánto se borran los desafíos vencidos. */
 const EVERY_MS = 60 * 60 * 1000;
@@ -27,9 +25,7 @@ export class ChallengeCleanup implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly prisma: TenantPrisma,
-    private readonly cls: ClsService,
-    @Inject(BASE_PRISMA)
-    private readonly basePrisma: ReturnType<typeof createPrismaClient>,
+    private readonly clubs: ClubScanner,
   ) {}
 
   onModuleInit(): void {
@@ -47,26 +43,13 @@ export class ChallengeCleanup implements OnModuleInit, OnModuleDestroy {
 
   async run(now = new Date()): Promise<number> {
     const cutoff = new Date(now.getTime() - CHALLENGE_TTL_MS);
-    const clubs = await this.basePrisma.club.findMany({
-      select: { id: true },
-    });
     let deleted = 0;
-    for (const { id: clubId } of clubs) {
-      try {
-        deleted += await this.cls.run(async () => {
-          this.cls.set('clubId', clubId);
-          const { count } = await this.prisma.client.game.deleteMany({
-            where: { clubId, status: 'PENDING', createdAt: { lt: cutoff } },
-          });
-          return count;
-        });
-      } catch (error) {
-        this.logger.error(
-          `No se pudieron borrar los desafíos vencidos del club ${clubId}`,
-          error,
-        );
-      }
-    }
+    await this.clubs.forEachClub(async (clubId) => {
+      const { count } = await this.prisma.client.game.deleteMany({
+        where: { clubId, status: 'PENDING', createdAt: { lt: cutoff } },
+      });
+      deleted += count;
+    }, 'No se pudieron borrar los desafíos vencidos');
     return deleted;
   }
 }

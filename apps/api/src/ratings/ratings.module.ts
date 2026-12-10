@@ -3,6 +3,7 @@ import { Glicko2System, RatingsUseCases } from '@openchess/ratings';
 import { GamesModule } from '../games/games.module';
 import { AuthModule } from '../app/auth/auth.module';
 import { LinkedAccountsModule } from '../linked-accounts/linked-accounts.module';
+import { MissedGamesReconciler } from './missed-games-reconciler';
 import { PrismaFideSeeds } from './prisma-fide-seeds';
 import { PrismaRatingsRepository } from './prisma-ratings.repository';
 import { RatingsController } from './ratings.controller';
@@ -16,6 +17,7 @@ import { RatingsListener } from './ratings.listener';
     PrismaRatingsRepository,
     PrismaFideSeeds,
     RatingsListener,
+    MissedGamesReconciler,
     {
       provide: RatingsUseCases,
       inject: [PrismaRatingsRepository, PrismaFideSeeds],

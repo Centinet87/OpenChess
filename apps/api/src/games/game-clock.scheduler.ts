@@ -1,14 +1,12 @@
 import {
-  Inject,
   Injectable,
   Logger,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
 import { Game, GamesUseCases, type GameSnapshot } from '@openchess/games';
-import { createPrismaClient } from '@openchess/database';
 import { ClsService } from 'nestjs-cls';
-import { BASE_PRISMA } from '../app/infrastructure/prisma.module';
+import { ClubScanner } from '../app/infrastructure/club-scanner';
 import { GameEventsHub } from './game-events.hub';
 
 /** Margen para no disparar un poco antes de que el reloj llegue a cero. */
@@ -34,8 +32,7 @@ export class GameClockScheduler implements OnModuleInit, OnModuleDestroy {
     private readonly hub: GameEventsHub,
     private readonly games: GamesUseCases,
     private readonly cls: ClsService,
-    @Inject(BASE_PRISMA)
-    private readonly basePrisma: ReturnType<typeof createPrismaClient>,
+    private readonly clubs: ClubScanner,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -45,28 +42,14 @@ export class GameClockScheduler implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Al arrancar (cada `fly deploy` reinicia el proceso y pierde los timers en
-   * memoria), reprograma el reloj de toda partida `in_progress`. `games` tiene
-   * FORCE RLS, así que hay que leer club por club; la lista de clubes sale del
-   * cliente base (sin RLS), solo para esto.
+   * memoria), reprograma el reloj de toda partida `in_progress`, club por club
+   * (ver `ClubScanner`).
    */
-  private async scheduleRunningGames(): Promise<void> {
-    const clubs = await this.basePrisma.club.findMany({
-      select: { id: true },
-    });
-    for (const { id: clubId } of clubs) {
-      try {
-        const running = await this.cls.run(async () => {
-          this.cls.set('clubId', clubId);
-          return this.games.list(clubId, ['in_progress']);
-        });
-        for (const game of running) this.schedule(game);
-      } catch (error) {
-        this.logger.error(
-          `No se pudieron reprogramar los relojes del club ${clubId}`,
-          error,
-        );
-      }
-    }
+  private scheduleRunningGames(): Promise<void> {
+    return this.clubs.forEachClub(async (clubId) => {
+      const running = await this.games.list(clubId, ['in_progress']);
+      for (const game of running) this.schedule(game);
+    }, 'No se pudieron reprogramar los relojes');
   }
 
   onModuleDestroy(): void {
