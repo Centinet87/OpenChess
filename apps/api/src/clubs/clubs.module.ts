@@ -17,6 +17,7 @@ import {
   ClubsController,
   RolesController,
 } from './clubs.controller';
+import { MembershipEventsHub } from './membership-events.hub';
 import { PrismaClubsRepository } from './prisma-clubs.repository';
 
 @Module({
@@ -30,11 +31,16 @@ import { PrismaClubsRepository } from './prisma-clubs.repository';
   providers: [
     PrismaClubsRepository,
     ClubMemberGuard,
+    MembershipEventsHub,
     { provide: APP_FILTER, useClass: ClubErrorFilter },
     {
       provide: ClubsUseCases,
-      inject: [PrismaClubsRepository, BillingUseCases],
-      useFactory: (repo: PrismaClubsRepository, billing: BillingUseCases) =>
+      inject: [PrismaClubsRepository, BillingUseCases, MembershipEventsHub],
+      useFactory: (
+        repo: PrismaClubsRepository,
+        billing: BillingUseCases,
+        membershipEvents: MembershipEventsHub,
+      ) =>
         new ClubsUseCases({
           clubs: repo,
           roles: repo,
@@ -49,8 +55,10 @@ import { PrismaClubsRepository } from './prisma-clubs.repository';
           clock: { now: () => new Date() },
           newId: randomUUID,
           limits: { maxMembers: (clubId) => billing.maxMembers(clubId) },
+          membershipEvents,
         }),
     },
   ],
+  exports: [MembershipEventsHub],
 })
 export class ClubsModule {}

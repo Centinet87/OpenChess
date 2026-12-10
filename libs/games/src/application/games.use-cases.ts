@@ -28,17 +28,6 @@ export class GamesUseCases {
     input: { opponentId: string; timeControl: string; color: ColorChoice },
   ): Promise<GameSnapshot> {
     const control = parseTimeControl(input.timeControl);
-    const open = await this.deps.games.countPending(
-      clubId,
-      challengerId,
-      this.deps.now() - CHALLENGE_TTL_MS,
-    );
-    if (open >= MAX_OPEN_CHALLENGES) {
-      throw new GameError(
-        'TOO_MANY_CHALLENGES',
-        `Tienes ${open} desafíos sin responder: espera a que los acepten o vuelve mañana`,
-      );
-    }
     if (!(await this.deps.members.isMember(clubId, input.opponentId))) {
       throw new GameError(
         'OPPONENT_NOT_MEMBER',
@@ -58,7 +47,19 @@ export class GamesUseCases {
       blackId: challengerIsWhite ? input.opponentId : challengerId,
       timeControl: control,
     });
-    await this.deps.games.insert(game.snapshot);
+    // El conteo y la inserción van juntos y serializados por challenger: dos
+    // desafíos a la vez no pueden pasar juntos el límite (ver tryInsertChallenge).
+    const inserted = await this.deps.games.tryInsertChallenge(
+      game.snapshot,
+      MAX_OPEN_CHALLENGES,
+      this.deps.now() - CHALLENGE_TTL_MS,
+    );
+    if (!inserted) {
+      throw new GameError(
+        'TOO_MANY_CHALLENGES',
+        `Tienes ${MAX_OPEN_CHALLENGES} desafíos sin responder: espera a que los acepten o vuelve mañana`,
+      );
+    }
     return game.snapshot;
   }
 

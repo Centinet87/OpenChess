@@ -21,12 +21,18 @@ export interface GamesRepository {
     limit: number,
     pendingSince: number,
   ): Promise<GameSnapshot[]>;
-  /** Desafíos pendientes de esa persona creados desde `since`. */
-  countPending(
-    clubId: string,
-    challengerId: string,
-    since: number,
-  ): Promise<number>;
+  /**
+   * Inserta el desafío si quien lo manda tiene menos de `maxOpen` desafíos
+   * pendientes creados desde `pendingSince`. El conteo y la inserción van
+   * serializados por challenger (p. ej. con un lock), para que dos solicitudes
+   * a la vez no pasen juntas el límite. Devuelve false, sin insertar, si ya
+   * lo alcanzó.
+   */
+  tryInsertChallenge(
+    snapshot: GameSnapshot,
+    maxOpen: number,
+    pendingSince: number,
+  ): Promise<boolean>;
 }
 
 export interface MembershipChecker {

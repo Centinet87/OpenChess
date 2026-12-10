@@ -206,5 +206,20 @@ describe('tope del plan gratis', () => {
     expect(await base.membership.count({ where: { clubId: club.id } })).toBe(
       15,
     );
+
+    // A quien perdió la carrera, el link le tiene que seguir sirviendo: que
+    // addMember haya fallado no puede dejarlo gastado (ver acceptInvitation).
+    const loserIndex = results.findIndex((r) => r.status === 402);
+    const loserName = (['beto', 'caro'] as const)[loserIndex];
+    await base.membership.deleteMany({
+      where: { clubId: club.id, userId: filler[0].id },
+    });
+    const retry = await request(app.getHttpServer())
+      .post('/api/club/invitations/accept')
+      .set('Cookie', users[loserName].cookie)
+      .set('Host', `${full}.localhost`)
+      .send({ token: tokens[loserIndex] })
+      .expect(200);
+    expect(retry.body).toMatchObject({ role: { name: 'Alumno' } });
   });
 });

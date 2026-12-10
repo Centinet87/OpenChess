@@ -3,6 +3,8 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { GamesUseCases } from '@openchess/games';
 import { AuthModule } from '../app/auth/auth.module';
+import { ClubsModule } from '../clubs/clubs.module';
+import { ChallengeCleanup } from './challenge-cleanup';
 import { GameClockScheduler } from './game-clock.scheduler';
 import { GameErrorFilter } from './game-errors';
 import { GameEventsHub } from './game-events.hub';
@@ -11,12 +13,13 @@ import { GamesGateway } from './games.gateway';
 import { PrismaGamesRepository } from './prisma-games.repository';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, ClubsModule],
   controllers: [GamesController],
   providers: [
     PrismaGamesRepository,
     GameEventsHub,
     GameClockScheduler,
+    ChallengeCleanup,
     GamesGateway,
     { provide: APP_FILTER, useClass: GameErrorFilter },
     {

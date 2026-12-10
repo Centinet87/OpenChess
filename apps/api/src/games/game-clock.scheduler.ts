@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Game, GamesUseCases, type GameSnapshot } from '@openchess/games';
 import { ClsService } from 'nestjs-cls';
+import { ClubScanner } from '../app/infrastructure/club-scanner';
 import { GameEventsHub } from './game-events.hub';
 
 /** Margen para no disparar un poco antes de que el reloj llegue a cero. */
@@ -17,8 +18,9 @@ const SLACK_MS = 50;
  * jugada (entonces se aborta).
  *
  * Limitación: los timers viven en memoria de esta instancia. Si el proceso se
- * reinicia se pierden, aunque la partida igual se cierra en la próxima jugada o
- * al unirse alguien (checkTimeout). Con varias instancias, pasar a una cola (BullMQ).
+ * reinicia se pierden; por eso al arrancar se reprograman todas las partidas
+ * `in_progress` (ver `scheduleRunningGames`). Con varias instancias, pasar a
+ * una cola (BullMQ).
  */
 @Injectable()
 export class GameClockScheduler implements OnModuleInit, OnModuleDestroy {
@@ -30,10 +32,24 @@ export class GameClockScheduler implements OnModuleInit, OnModuleDestroy {
     private readonly hub: GameEventsHub,
     private readonly games: GamesUseCases,
     private readonly cls: ClsService,
+    private readonly clubs: ClubScanner,
   ) {}
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
     this.unsubscribe = this.hub.subscribe((game) => this.schedule(game));
+    await this.scheduleRunningGames();
+  }
+
+  /**
+   * Al arrancar (cada `fly deploy` reinicia el proceso y pierde los timers en
+   * memoria), reprograma el reloj de toda partida `in_progress`, club por club
+   * (ver `ClubScanner`).
+   */
+  private scheduleRunningGames(): Promise<void> {
+    return this.clubs.forEachClub(async (clubId) => {
+      const running = await this.games.list(clubId, ['in_progress']);
+      for (const game of running) this.schedule(game);
+    }, 'No se pudieron reprogramar los relojes');
   }
 
   onModuleDestroy(): void {

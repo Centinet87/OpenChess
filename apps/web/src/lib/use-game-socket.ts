@@ -24,6 +24,25 @@ export type Command =
 /** La respuesta del servidor, o OFFLINE si ni siquiera se pudo mandar. */
 export type Ack = GameAck | { ok: false; code: 'OFFLINE'; message: string };
 
+const OFFLINE_ACK: Ack = {
+  ok: false,
+  code: 'OFFLINE',
+  message: 'Sin conexión. Reintentando…',
+};
+
+/** `emitWithAck` con timeout rechaza la promesa si el servidor no contesta a tiempo. */
+async function emitWithTimeout(
+  socket: Socket,
+  event: string,
+  payload: unknown,
+): Promise<Ack> {
+  try {
+    return (await socket.timeout(5000).emitWithAck(event, payload)) as Ack;
+  } catch {
+    return OFFLINE_ACK;
+  }
+}
+
 /** La vista del servidor más el momento local en que llegó, para que el reloj corra en el cliente. */
 export interface LiveGame {
   view: GameView;
@@ -50,9 +69,10 @@ export function useGameSocket(club: string, gameId: string) {
 
     socket.on('connect', async () => {
       setIsConnected(true);
-      const ack: Ack = await socket
-        .timeout(5000)
-        .emitWithAck(GAME_EVENTS.join, { club, gameId });
+      const ack = await emitWithTimeout(socket, GAME_EVENTS.join, {
+        club,
+        gameId,
+      });
       if (ack.ok) {
         setError(null);
         apply(ack.game);
@@ -87,19 +107,11 @@ export function useGameSocket(club: string, gameId: string) {
   const send = useCallback(
     async (command: Command): Promise<Ack> => {
       const socket = socketRef.current;
-      if (!socket?.connected) {
-        return {
-          ok: false,
-          code: 'OFFLINE',
-          message: 'Sin conexión. Reintentando…',
-        };
-      }
-      const ack: Ack = await socket
-        .timeout(5000)
-        .emitWithAck(GAME_EVENTS.command, {
-          gameId,
-          ...command,
-        });
+      if (!socket?.connected) return OFFLINE_ACK;
+      const ack = await emitWithTimeout(socket, GAME_EVENTS.command, {
+        gameId,
+        ...command,
+      });
       if (ack.ok) setGame({ view: ack.game, receivedAt: Date.now() });
       return ack;
     },

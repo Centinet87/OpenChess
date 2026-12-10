@@ -239,9 +239,11 @@ function LiveBoard({
         </div>
 
         <aside className="card">
-          <span className={`conn${isConnected ? ' on' : ''}`}>
-            {isConnected ? 'En vivo' : 'Reconectando…'}
-          </span>
+          {view.status !== 'finished' && (
+            <span className={`conn${isConnected ? ' on' : ''}`}>
+              {isConnected ? 'En vivo' : 'Reconectando…'}
+            </span>
+          )}
           <Status game={game} myColor={myColor} turn={turn} nameFor={nameFor} />
           {actionError && (
             <p

@@ -129,11 +129,14 @@ export class LichessClient implements ChessPlatform, LichessOAuth {
     since: Date,
     max: number,
   ): Promise<ExternalGame[]> {
+    // Sin `sort`, Lichess manda las más nuevas primero: si hay más de `max` en
+    // la ventana, estas son las que faltaban importar, no las que ya se vieron.
+    // `importGames` ordena por `playedAt` antes de insertar, así que el orden
+    // del ranking no cambia.
     const params = new URLSearchParams({
       since: String(since.getTime()),
       max: String(max),
       pgnInJson: 'true',
-      sort: 'dateAsc',
     });
     const res = await request(
       `${this.config.baseUrl}/api/games/user/${encodeURIComponent(username)}?${params}`,

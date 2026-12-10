@@ -14,8 +14,10 @@ import {
 } from '@openchess/database';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
+import { BASE_PRISMA } from './base-prisma.token';
+import { ClubScanner } from './club-scanner';
 
-export const BASE_PRISMA = Symbol('BASE_PRISMA');
+export { BASE_PRISMA };
 
 /**
  * Cliente con RLS: lo que se inyecta en repositorios y servicios.
@@ -61,7 +63,8 @@ export class TenantPrisma implements OnModuleDestroy {
       useFactory: (env: Env) => createPrismaClient(env.DATABASE_URL),
     },
     TenantPrisma,
+    ClubScanner,
   ],
-  exports: [TenantPrisma, BASE_PRISMA],
+  exports: [TenantPrisma, BASE_PRISMA, ClubScanner],
 })
 export class PrismaModule {}
