@@ -50,14 +50,21 @@ class MemoryGames implements GamesRepository {
       .map((r) => r.snapshot)
       .filter((s) => s.clubId === clubId && statuses.includes(s.status));
   }
-  async countPending(clubId: string, challengerId: string, since: number) {
-    return [...this.rows.values()].filter(
+  async tryInsertChallenge(
+    snapshot: GameSnapshot,
+    maxOpen: number,
+    pendingSince: number,
+  ) {
+    const open = [...this.rows.values()].filter(
       (r) =>
-        r.snapshot.clubId === clubId &&
-        r.snapshot.challengerId === challengerId &&
+        r.snapshot.clubId === snapshot.clubId &&
+        r.snapshot.challengerId === snapshot.challengerId &&
         r.snapshot.status === 'pending' &&
-        r.createdAt >= since,
+        r.createdAt >= pendingSince,
     ).length;
+    if (open >= maxOpen) return false;
+    await this.insert(snapshot);
+    return true;
   }
 }
 

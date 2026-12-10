@@ -215,3 +215,57 @@ describe('ranking', () => {
     await http('caro', slugA).get('/club/ratings').expect(403);
   });
 });
+
+describe('arranque tras un crash', () => {
+  it('cuenta una partida FINISHED que se quedó sin rating_changes', async () => {
+    // Simula que la API se cayó justo después de guardar la partida como
+    // FINISHED, antes de que el listener la contara para el ranking.
+    const orphanId = randomUUID();
+    await base.game.create({
+      data: {
+        id: orphanId,
+        clubId: clubAId,
+        whiteId: users.ana.id,
+        blackId: users.beto.id,
+        challengerId: users.ana.id,
+        timeKind: 'rapid',
+        initialMs: 300_000,
+        incrementMs: 0,
+        clock: {
+          whiteMs: 300_000,
+          blackMs: 0,
+          running: null,
+          since: null,
+        },
+        status: 'FINISHED',
+        result: '1-0',
+        termination: 'resignation',
+      },
+    });
+
+    // Un arranque nuevo reconcilia al iniciar (RatingsListener.onModuleInit).
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const freshApp = moduleRef.createNestApplication<NestExpressApplication>();
+    await freshApp.init();
+    await freshApp.close();
+
+    expect(
+      await base.ratingChange.findMany({ where: { gameId: orphanId } }),
+    ).toHaveLength(2);
+
+    // Correr la reconciliación de nuevo no duplica el historial.
+    const moduleRef2 = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const freshApp2 =
+      moduleRef2.createNestApplication<NestExpressApplication>();
+    await freshApp2.init();
+    await freshApp2.close();
+
+    expect(
+      await base.ratingChange.findMany({ where: { gameId: orphanId } }),
+    ).toHaveLength(2);
+  }, 20_000);
+});

@@ -163,11 +163,18 @@ export class ClubsUseCases {
     if (!(await this.deps.invitations.markAccepted(invitation.id, now))) {
       throw new ClubError('INVITATION_USED', 'Esta invitación ya se usó');
     }
-    await this.deps.clubs.addMember(
-      clubId,
-      { userId, roleId: invitation.roleId },
-      max,
-    );
+    try {
+      await this.deps.clubs.addMember(
+        clubId,
+        { userId, roleId: invitation.roleId },
+        max,
+      );
+    } catch (error) {
+      // El alta falló (p. ej. alguien más llegó primero al tope de miembros):
+      // el link no se gastó, que sirva para el próximo intento.
+      await this.deps.invitations.revertAccepted(invitation.id);
+      throw error;
+    }
     const role = (await this.book(clubId)).require(invitation.roleId);
     return { role: summary(role) };
   }
@@ -191,6 +198,7 @@ export class ClubsUseCases {
     const roster = await this.roster(clubId);
     roster.remove(actorId, targetId);
     await this.deps.clubs.removeMember(clubId, targetId);
+    this.deps.membershipEvents?.memberRemoved(clubId, targetId);
   }
 
   /**

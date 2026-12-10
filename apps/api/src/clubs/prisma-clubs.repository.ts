@@ -256,6 +256,13 @@ export class PrismaClubsRepository
     });
     return count === 1;
   }
+
+  async revertAccepted(id: string): Promise<void> {
+    await this.db.invitation.update({
+      where: { id },
+      data: { acceptedAt: null },
+    });
+  }
 }
 
 function toRoleData(role: ClubRole) {
