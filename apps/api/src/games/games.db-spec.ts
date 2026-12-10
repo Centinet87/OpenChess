@@ -7,11 +7,13 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { io, type Socket } from 'socket.io-client';
 import { createPrismaClient } from '@openchess/database';
+import { CHALLENGE_TTL_MS } from '@openchess/games';
 import { AppModule } from '../app/app.module';
 import { seedMembers } from '../testing/seed-members';
 import { configureApp } from '../app/configure-app';
 import { ACCESS_COOKIE } from '../app/auth/api/cookies/session.cookies';
 import type { GameAck, GameView } from '@openchess/contracts';
+import { ChallengeCleanup } from './challenge-cleanup';
 import { MESSAGE_LIMIT } from './games.gateway';
 
 config({ path: '../../.env', quiet: true });
@@ -329,5 +331,39 @@ describe('partidas', () => {
         to: 'e5',
       }),
     ).toMatchObject({ ok: false, code: 'GAME_NOT_FOUND' });
+  });
+});
+
+describe('limpieza de desafíos vencidos', () => {
+  it('borra los PENDING vencidos y deja los vigentes y los demás estados', async () => {
+    const club = await base.club.findUniqueOrThrow({
+      where: { slug: slugA },
+    });
+    const pendingGame = (expiresAgo: number) => ({
+      id: randomUUID(),
+      clubId: club.id,
+      whiteId: users.ana.id,
+      blackId: users.beto.id,
+      challengerId: users.ana.id,
+      timeKind: 'rapid' as const,
+      initialMs: 300_000,
+      incrementMs: 0,
+      clock: { whiteMs: 300_000, blackMs: 300_000, running: null, since: null },
+      status: 'PENDING' as const,
+      createdAt: new Date(Date.now() - expiresAgo),
+    });
+    const expired = pendingGame(CHALLENGE_TTL_MS + 60_000);
+    const recent = pendingGame(60_000);
+    await base.game.createMany({ data: [expired, recent] });
+
+    await app.get(ChallengeCleanup).run();
+
+    expect(
+      await base.game.findUnique({ where: { id: expired.id } }),
+    ).toBeNull();
+    expect(
+      await base.game.findUnique({ where: { id: recent.id } }),
+    ).not.toBeNull();
+    await base.game.deleteMany({ where: { id: recent.id } });
   });
 });

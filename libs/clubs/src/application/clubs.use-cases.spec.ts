@@ -115,6 +115,10 @@ class MemoryInvitations implements InvitationsRepository {
     this.rows.set(id, { ...row, acceptedAt: at });
     return true;
   }
+  async revertAccepted(id: string) {
+    const row = this.rows.get(id);
+    if (row) this.rows.set(id, { ...row, acceptedAt: null });
+  }
 }
 
 function setup(maxMembers: number | null = null) {
@@ -196,6 +200,24 @@ describe('ClubsUseCases', () => {
     expect(await errorCode(useCases.acceptInvitation(id, 'caro', token))).toBe(
       'INVITATION_USED',
     );
+  });
+
+  it('si el alta del miembro falla, la invitación no se gasta', async () => {
+    const { useCases, clubs, id, role } = await club();
+    const { token } = await useCases.invite(id, 'ana', role('Alumno').id);
+
+    const original = clubs.addMember.bind(clubs);
+    clubs.addMember = async () => {
+      throw new ClubError('MEMBER_LIMIT', 'Club lleno');
+    };
+    expect(await errorCode(useCases.acceptInvitation(id, 'beto', token))).toBe(
+      'MEMBER_LIMIT',
+    );
+
+    clubs.addMember = original;
+    expect(await useCases.acceptInvitation(id, 'beto', token)).toMatchObject({
+      role: { name: 'Alumno' },
+    });
   });
 
   it('una invitación no sirve en otro club, ni vencida', async () => {

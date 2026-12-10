@@ -4,6 +4,7 @@ import {
   type ChessComGame,
 } from './chesscom';
 import {
+  LichessClient,
   parseLichessGame,
   parseLichessUser,
   pkcePair,
@@ -11,7 +12,31 @@ import {
 } from './lichess';
 import { createHash } from 'node:crypto';
 
+jest.mock('./http', () => ({
+  request: jest.fn(),
+  requestJson: jest.fn(),
+}));
+import { request } from './http';
+
 describe('Lichess', () => {
+  it('partidas recientes: no pide sort=dateAsc, para traer las más nuevas primero', async () => {
+    (request as jest.Mock).mockResolvedValue({ text: async () => '' });
+    const client = new LichessClient({
+      baseUrl: 'https://lichess.org',
+      clientId: 'x',
+      redirectUri: 'https://x.test/callback',
+      userAgent: 'test',
+    });
+
+    await client.recentGames('magnus', new Date(0), 100);
+
+    const [url] = (request as jest.Mock).mock.calls[0] as [string];
+    const params = new URL(url).searchParams;
+    expect(params.has('sort')).toBe(false);
+    expect(params.get('max')).toBe('100');
+    expect(params.get('pgnInJson')).toBe('true');
+  });
+
   it('perfil: toma los ritmos jugados y descarta cuentas cerradas', () => {
     const profile = parseLichessUser({
       id: 'magnus',

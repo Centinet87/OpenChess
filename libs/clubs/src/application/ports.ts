@@ -69,6 +69,8 @@ export interface InvitationsRepository {
   findByTokenHash(tokenHash: string): Promise<Invitation | null>;
   /** Devuelve false si otra request ya la aceptó. */
   markAccepted(id: string, at: Date): Promise<boolean>;
+  /** Deshace `markAccepted` si el alta del miembro falla: el link vuelve a servir. */
+  revertAccepted(id: string): Promise<void>;
 }
 
 export interface TokenIssuer {
@@ -87,6 +89,11 @@ export interface MemberLimits {
   maxMembers(clubId: string): Promise<number | null>;
 }
 
+/** Avisa de cambios de membresía a quien le interese (p. ej. cortar sus sockets en vivo). */
+export interface MembershipEvents {
+  memberRemoved(clubId: string, userId: string): void;
+}
+
 export interface ClubsDeps {
   readonly clubs: ClubsRepository;
   readonly roles: RolesRepository;
@@ -96,4 +103,6 @@ export interface ClubsDeps {
   readonly newId: () => string;
   /** Sin esto no hay tope (p. ej. en tests). */
   readonly limits?: MemberLimits;
+  /** Sin esto nadie se entera de las bajas (p. ej. en tests). */
+  readonly membershipEvents?: MembershipEvents;
 }

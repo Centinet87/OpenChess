@@ -28,6 +28,7 @@ import type { AccessTokenPayload } from '../app/auth/domain/auth.types';
 import { isAllowedOrigin } from '../app/common/origin';
 import { ACCESS_COOKIE } from '../app/auth/api/cookies/session.cookies';
 import { TenantPrisma } from '../app/infrastructure/prisma.module';
+import { MembershipEventsHub } from '../clubs/membership-events.hub';
 import { GameEventsHub } from './game-events.hub';
 import { toView } from './game-view';
 
@@ -69,7 +70,7 @@ export function allowMessage(
 export class GamesGateway implements OnGatewayInit, OnModuleDestroy {
   @WebSocketServer() private server!: Namespace;
   private readonly logger = new Logger(GamesGateway.name);
-  private unsubscribe?: () => void;
+  private readonly unsubscribe: (() => void)[] = [];
 
   constructor(
     private readonly queries: QueryBus,
@@ -77,6 +78,7 @@ export class GamesGateway implements OnGatewayInit, OnModuleDestroy {
     private readonly cls: ClsService,
     private readonly games: GamesUseCases,
     private readonly hub: GameEventsHub,
+    private readonly membershipEvents: MembershipEventsHub,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -119,14 +121,32 @@ export class GamesGateway implements OnGatewayInit, OnModuleDestroy {
         })
         .catch(() => next(new Error('Inicia sesión')));
     });
-    this.unsubscribe = this.hub.subscribe((game, events) => {
-      const update: GameUpdate = { game: toView(game, Date.now()), events };
-      this.server.to(room(game.id)).emit(GAME_EVENTS.update, update);
-    });
+    this.unsubscribe.push(
+      this.hub.subscribe((game, events) => {
+        const update: GameUpdate = { game: toView(game, Date.now()), events };
+        this.server.to(room(game.id)).emit(GAME_EVENTS.update, update);
+      }),
+      this.membershipEvents.subscribe((clubId, userId) =>
+        this.evict(clubId, userId),
+      ),
+    );
   }
 
   onModuleDestroy(): void {
-    this.unsubscribe?.();
+    this.unsubscribe.forEach((off) => off());
+  }
+
+  /** A quien echan del club, que no siga viendo ni jugando las partidas de ese club. */
+  private evict(clubId: string, userId: string): void {
+    for (const socket of this.server.sockets.values()) {
+      const data = socket.data as SocketData;
+      if (data.userId !== userId) continue;
+      for (const [gameId, gameClubId] of data.games) {
+        if (gameClubId !== clubId) continue;
+        data.games.delete(gameId);
+        void socket.leave(room(gameId));
+      }
+    }
   }
 
   @SubscribeMessage(GAME_EVENTS.join)

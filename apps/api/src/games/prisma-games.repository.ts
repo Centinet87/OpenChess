@@ -143,18 +143,38 @@ export class PrismaGamesRepository
     return rows.map(toSnapshot);
   }
 
-  countPending(
-    clubId: string,
-    challengerId: string,
-    since: number,
-  ): Promise<number> {
-    return this.db.game.count({
-      where: {
-        clubId,
-        challengerId,
-        status: 'PENDING',
-        createdAt: { gte: new Date(since) },
-      },
+  async tryInsertChallenge(
+    s: GameSnapshot,
+    maxOpen: number,
+    pendingSince: number,
+  ): Promise<boolean> {
+    return this.db.$tenantTransaction(async (tx) => {
+      // Serializa por challenger: dos desafíos mandados a la vez esperan acá,
+      // en fila, en vez de contar juntos y pasar los dos el límite.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${s.challengerId}, 0))`;
+      const open = await tx.game.count({
+        where: {
+          clubId: s.clubId,
+          challengerId: s.challengerId,
+          status: 'PENDING',
+          createdAt: { gte: new Date(pendingSince) },
+        },
+      });
+      if (open >= maxOpen) return false;
+      await tx.game.create({
+        data: {
+          id: s.id,
+          clubId: s.clubId,
+          whiteId: s.whiteId,
+          blackId: s.blackId,
+          challengerId: s.challengerId,
+          timeKind: s.timeControl.kind,
+          initialMs: s.timeControl.initialMs,
+          incrementMs: s.timeControl.incrementMs,
+          ...toData(s),
+        },
+      });
+      return true;
     });
   }
 
